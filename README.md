@@ -1,51 +1,91 @@
-# FinanZas: Gerenciador Financeiro Pessoal
+# FinanZas
 
-Este repositório centraliza o desenvolvimento do projeto **FinanZas**, uma solução completa para gestão de finanças pessoais, composta por um frontend web moderno, um backend robusto em Java e um bot de WhatsApp para registro rápido de transações.
+**Personal finance management with a web dashboard and a WhatsApp bot.**
+Register expenses by typing a sentence — on the web or in WhatsApp — and see
+where the money went: categories, budgets with alerts, savings goals,
+recurring transactions and a monthly insights summary with a safe-to-spend
+figure.
 
-## 🔗 Estrutura do Projeto
+The product UI is in PT-BR and amounts are in BRL (built for Brazilian users);
+this hub and the module READMEs are in English.
 
-O projeto é dividido em três módulos principais, cada um em seu próprio repositório, mantendo a modularidade e a organização. Para detalhes de instalação e desenvolvimento de cada módulo, consulte seus respectivos `README.md`.
+## Repositories
 
-| Módulo | Repositório | Descrição |
-| :--- | :--- | :--- |
-| **Frontend** | [finanZas-frontend](https://github.com/fpsmount/finanZas-frontend) | Interface web do usuário (Single Page Application). |
-| **Backend (API)** | [finanZas-backend](https://github.com/fpsmount/finanZas-backend) | API RESTful para persistência e lógica de negócios. |
-| **WhatsApp Bot** | [finanZas-bot-whatsapp](https://github.com/fpsmount/finanZas-bot-whatsapp) | Interface de chat para registro rápido de transações. |
+| Module | Repository | Stack | Role |
+|---|---|---|---|
+| **Frontend** | [finanZas-frontend](https://github.com/dimitrimonteiro/finanZas-frontend) | React 18, Chakra UI, Firebase Auth | Web dashboard: quick add, insights, income/expenses, goals, budgets, recurrences, reports |
+| **Backend (API)** | [finanZas-backend](https://github.com/dimitrimonteiro/finanZas-backend) | Java 17, Spring Boot 3.5, PostgreSQL | REST API, business rules, WhatsApp linking codes, quick-add parsing, insights |
+| **WhatsApp Bot** | [finanZas-bot-whatsapp](https://github.com/dimitrimonteiro/finanZas-bot-whatsapp) | Node.js, whatsapp-web.js | Chat interface: natural-language transactions, month summary, statement, undo |
 
-## ✨ Recursos Principais da Plataforma
+## Features
 
-O FinanZas oferece uma experiência completa para o controle financeiro pessoal:
+- **Frictionless capture** — quick add in natural language on the dashboard
+  (`gastei 50 no mercado`, with a parsed preview before confirming) and the
+  same experience in WhatsApp; automatic category inference and
+  fixed/variable detection.
+- **Monthly insights** — income/expense totals, month-over-month change,
+  spending by category, budget usage with ok/warning/exceeded alerts and
+  "how much can I still spend this month".
+- **Budgets** — monthly limit per category, alerts at 80% and 100% (web and
+  WhatsApp).
+- **Savings goals** — goals with deposits (aportes) and progress tracking.
+- **Recurring transactions** — monthly recurrences generated automatically.
+- **Reports & export** — comparisons, fixed vs. variable, savings rate, PDF
+  report and JSON export of your data.
+- **Secure account linking** — the WhatsApp number is linked with a
+  single-use, short-lived code generated in Settings; no user ID is pasted
+  into the chat. Web auth is Firebase Auth (e-mail/password and Google); the
+  API verifies the Firebase ID token, and the bot authenticates with a
+  shared secret scoped to bot routes.
 
-* **Dashboard Intuitivo:** Visão geral do saldo, entradas, saídas e gráficos de pizza para análise rápida.
-* **Gerenciamento de Transações:** Adição, edição e remoção detalhada de **Entradas** (receitas) e **Saídas** (despesas), com categorização de despesas (fixa/variável) e receitas (salário/outros).
-* **Metas Financeiras:** Seção dedicada para criar, acompanhar e gerenciar metas de economia com data limite e categoria, como "Viagem" ou "Reserva de Emergência".
-* **Relatórios Detalhados:** Análise gráfica de entradas vs. saídas e distribuição de despesas (fixas vs. variáveis).
-* **Autenticação Segura:** Login via e-mail/senha e Google, utilizando Firebase Auth.
-* **Integração com WhatsApp:** Permite registrar transações e consultar o resumo financeiro diretamente pelo chat.
+## Architecture
 
-## 💻 Detalhes dos Componentes
+```mermaid
+flowchart LR
+    User([User]) -->|browser| FE[React frontend<br/>Chakra UI]
+    User -->|WhatsApp chat| Bot[WhatsApp bot<br/>Node.js + whatsapp-web.js]
+    FE -->|Firebase Auth<br/>e-mail/Google| FB[(Firebase Auth)]
+    FE -->|REST + Bearer ID token| API[Spring Boot API<br/>Java 17]
+    Bot -->|REST + X-Bot-Key + X-Whatsapp-Id| API
+    API -->|verify ID token| FB
+    API --> DB[(PostgreSQL)]
+```
 
-### 1. FinanZas Frontend
+- The **frontend** is a single-page app; an axios interceptor attaches the
+  Firebase ID token only to API requests.
+- The **backend** owns all business rules and persistence: income/expenses,
+  goals and deposits, budgets, recurrences, WhatsApp link codes, the
+  natural-language quick-add endpoint (`POST /api/lancamentos/rapido`) and
+  monthly insights (`GET /api/insights/resumo`).
+- The **bot** is a thin chat adapter: it parses PT-BR messages locally,
+  forwards them to the API with its bot key plus the sender's WhatsApp ID,
+  and replies with confirmations, budget warnings and summaries. Note that
+  whatsapp-web.js is an unofficial WhatsApp Web automation library — see the
+  caveat in the bot README.
 
-O frontend é a interface de usuário construída como uma SPA (Single Page Application).
-* **Tecnologias:** React, Chakra UI, React Router Dom, Recharts e JavaScript (ES6+).
-* **Acesso:** Disponível em `http://localhost:3000` durante o desenvolvimento local.
-* **Roteamento:** Utiliza `react-router-dom` com rotas protegidas (`ProtectedRoutes`) para garantir que apenas usuários autenticados acessem as funcionalidades principais.
+## Running locally
 
-### 2. FinanZas Backend (API)
+Each module has its own README with prerequisites and environment variables.
+In short:
 
-O backend é responsável pela lógica de negócios e persistência de dados.
-* **Tecnologias:** Java 17, Spring Boot 3.5.5, Spring Data JPA.
-* **Banco de Dados:** Configurado para utilizar **PostgreSQL**.
-* **Endpoints Principais:**
-    * `/api/entradas`: CRUD e cálculo do total.
-    * `/api/saidas`: CRUD e cálculo do total.
-    * `/api/metas`: CRUD para Metas Financeiras.
-* **Porta:** `8080` (padrão).
+1. **Backend** — PostgreSQL + Spring Boot on port `8080`
+   ([finanZas-backend](https://github.com/dimitrimonteiro/finanZas-backend)).
+2. **Frontend** — `npm ci && npm start` on port `3000`, pointing
+   `REACT_APP_API_URL` at the backend
+   ([finanZas-frontend](https://github.com/dimitrimonteiro/finanZas-frontend)).
+3. **Bot** — `npm ci`, set `BOT_API_KEY` (matching the backend), `npm start`
+   and scan the QR code
+   ([finanZas-bot-whatsapp](https://github.com/dimitrimonteiro/finanZas-bot-whatsapp)).
 
-### 3. FinanZas WhatsApp Bot
+## Roadmap
 
-O bot permite interagir com a API de forma simplificada via WhatsApp.
-* **Tecnologias:** Node.js, `whatsapp-web.js`, e `axios` para se comunicar com o Backend.
-* **Comandos de Transação:** O bot analisa a descrição para definir propriedades, como `salario` (`true` se contiver "salário" ou "fixo" para entradas) e `tipo` (fixa ou variável para saídas).
-* **Comando de Conexão:** O usuário precisa enviar o UID (ID de Usuário) obtido nas Configurações do Frontend usando o comando `CONECTAR SEU_ID_AQUI` para autenticar o número do WhatsApp com a conta FinanZas.
+- CI (GitHub Actions) across the three repositories
+- Credit-card invoices and installments
+- Natural-language queries in the bot ("quanto gastei com mercado?")
+- Receipt photo capture (NFC-e QR code / OCR) and voice notes
+- Migration from Create React App to Vite; official WhatsApp Cloud API
+
+---
+
+Built by [Dimitri Monteiro](https://github.com/dimitrimonteiro) — full-stack
+developer (Java/Spring Boot, Angular/React, PostgreSQL), Brasília, Brazil.
