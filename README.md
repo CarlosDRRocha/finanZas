@@ -79,7 +79,6 @@ In short:
 
 ## Roadmap
 
-- CI (GitHub Actions) across the three repositories
 - Credit-card invoices and installments
 - Natural-language queries in the bot ("quanto gastei com mercado?")
 - Receipt photo capture (NFC-e QR code / OCR) and voice notes
